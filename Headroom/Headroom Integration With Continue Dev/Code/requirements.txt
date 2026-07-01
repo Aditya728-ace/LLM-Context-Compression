@@ -1,0 +1,5 @@
+flask>=3.0
+truststore>=0.9
+requests>=2.31
+numpy>=1.26
+tiktoken>=0.7

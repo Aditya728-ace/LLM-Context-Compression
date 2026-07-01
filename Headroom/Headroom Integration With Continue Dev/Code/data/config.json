@@ -1,0 +1,24 @@
+{
+  "models": [
+    {
+      "id": "m1",
+      "seq": 2,
+      "label": "Groq by Aditya",
+      "provider": "groq",
+      "kind": "openai_compatible",
+      "base_url": "https://api.groq.com/openai/v1",
+      "model": "openai/gpt-oss-20b",
+      "api_key": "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",
+      "roles": [
+        "chat",
+        "edit",
+        "apply",
+        "autocomplete"
+      ]
+    }
+  ],
+  "active_model_id": "m1",
+  "top_k": 5,
+  "compression_level": "medium",
+  "_next_model_seq": 2
+}

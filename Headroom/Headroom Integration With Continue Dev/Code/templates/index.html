@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Headroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0b0d10; --panel:#12151a; --panel2:#171b21; --border:#23282f;
+  --text:#e7eaee; --muted:#8b93a1; --accent:#5ee6b0; --accent2:#7aa2ff;
+  --warn:#ffb454; --bad:#ff6b6b; --mono:'JetBrains Mono',monospace; --sans:'Inter',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.5;}
+.app{display:flex;min-height:100vh;}
+
+/* ---------- sidebar ---------- */
+.sidebar{width:240px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:20px 14px;flex-shrink:0;}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 22px;}
+.brand-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;color:#04110b;}
+.brand-name{font-weight:700;font-size:15px;}
+.brand-sub{font-size:11px;color:var(--muted);}
+.nav-group{display:flex;flex-direction:column;gap:4px;}
+.nav-item{display:flex;align-items:center;gap:10px;text-align:left;background:none;border:none;color:var(--muted);padding:10px 10px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500;}
+.nav-item:hover{background:var(--panel2);color:var(--text);}
+.nav-item.active{background:var(--panel2);color:var(--text);box-shadow:inset 2px 0 0 var(--accent);}
+.nav-dot{font-family:var(--mono);font-size:11px;color:var(--accent2);width:20px;}
+.sidebar-footer{margin-top:auto;padding-top:16px;border-top:1px solid var(--border);}
+.conn-status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:8px;}
+.conn-dot{width:8px;height:8px;border-radius:50%;background:var(--bad);}
+.conn-dot.ok{background:var(--accent);}
+.model-pill{font-family:var(--mono);font-size:11.5px;background:var(--panel2);border:1px solid var(--border);padding:6px 8px;border-radius:6px;color:var(--accent2);}
+
+/* ---------- main ---------- */
+.main{flex:1;padding:28px 36px;overflow-y:auto;max-height:100vh;}
+.tab-panel{display:none;max-width:1180px;}
+.tab-panel.active{display:block;}
+.panel-header{margin-bottom:22px;}
+.panel-header h1{font-size:21px;font-weight:700;margin-bottom:4px;}
+.panel-header p{color:var(--muted);font-size:13px;}
+
+/* ---------- shared widgets ---------- */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px;}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:9px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;}
+.btn:hover{border-color:var(--accent2);}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#04110b;border:none;}
+.btn-primary:hover{opacity:.9;}
+.btn-danger{color:var(--bad);}
+.btn-sm{padding:5px 10px;font-size:12px;}
+select,input[type=text],input[type=password],input[type=number],textarea{
+  background:#0e1116;border:1px solid var(--border);color:var(--text);padding:9px 11px;border-radius:8px;font-family:var(--sans);font-size:13.5px;width:100%;
+}
+textarea{font-family:var(--mono);resize:vertical;}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
+.field{margin-bottom:12px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+.pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);}
+.pill.accent{color:var(--accent);border-color:var(--accent);}
+.badge{font-size:10.5px;font-family:var(--mono);padding:2px 6px;border-radius:5px;background:#1b2a23;color:var(--accent);margin-right:4px;}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--panel2);border:1px solid var(--border);padding:12px 16px;border-radius:9px;font-size:13px;max-width:320px;z-index:50;display:none;}
+.toast.err{border-color:var(--bad);color:var(--bad);}
+.toast.ok{border-color:var(--accent);color:var(--accent);}
+
+/* ---------- model cards ---------- */
+.model-card{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--panel2);}
+.model-card.active{border-color:var(--accent);}
+.model-meta{display:flex;flex-direction:column;gap:3px;}
+.model-meta .name{font-weight:700;font-size:13.5px;}
+.model-meta .sub{font-size:11.5px;color:var(--muted);font-family:var(--mono);}
+
+/* ---------- chat ---------- */
+.console{display:flex;flex-direction:column;gap:10px;}
+.console-actions{display:flex;justify-content:flex-end;gap:8px;}
+.answer-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;}
+.answer-col{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:14px;}
+.answer-col.accent{border-color:var(--accent);}
+.answer-col-head{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:8px;}
+.answer-col.accent .answer-col-head{color:var(--accent);}
+.answer-text{white-space:pre-wrap;font-size:13.5px;}
+.single-answer{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-top:14px;white-space:pre-wrap;font-size:13.5px;}
+.stat-strip{display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;}
+.stat{font-family:var(--mono);font-size:12px;color:var(--muted);}
+.stat b{color:var(--accent);}
+.verdict{margin-top:14px;padding:12px 14px;background:#11161c;border-left:3px solid var(--accent2);border-radius:6px;font-size:13px;color:var(--muted);}
+
+/* ---------- dashboard ---------- */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px;}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;}
+.kpi .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;}
+.kpi .value{font-size:24px;font-weight:700;font-family:var(--mono);}
+.kpi .value.accent{color:var(--accent);}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{text-align:left;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--border);text-transform:uppercase;font-size:10.5px;letter-spacing:.03em;}
+td{padding:8px 10px;border-bottom:1px solid var(--border);font-family:var(--mono);}
+.chart-wrap{height:260px;}
+.hist-row-actions{display:flex;gap:6px;}
+
+/* ---------- code block ---------- */
+pre.codeblock{background:#0a0c0f;border:1px solid var(--border);border-radius:9px;padding:14px;font-family:var(--mono);font-size:12.5px;overflow-x:auto;white-space:pre-wrap;}
+
+.tabs-inline{display:flex;gap:6px;margin-bottom:14px;}
+.tabs-inline button{background:var(--panel2);border:1px solid var(--border);color:var(--muted);padding:7px 14px;border-radius:7px;cursor:pointer;font-size:12.5px;font-weight:600;}
+.tabs-inline button.active{color:var(--bg);background:var(--accent);border-color:var(--accent);}
+.muted{color:var(--muted);}
+.small{font-size:11.5px;}
+hr.sep{border:none;border-top:1px solid var(--border);margin:16px 0;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <nav class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">HR</div>
+      <div class="brand-text">
+        <div class="brand-name">Headroom</div>
+        <div class="brand-sub">compression console</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <button class="nav-item active" data-tab="models"><span class="nav-dot">01</span> Models</button>
+      <button class="nav-item" data-tab="continue"><span class="nav-dot">02</span> Continue.dev Setup</button>
+      <button class="nav-item" data-tab="usage"><span class="nav-dot">03</span> Token Savings</button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="conn-status" id="connStatus"><span class="conn-dot" id="connDot"></span><span id="connLabel">Checking…</span></div>
+      <div class="model-pill" id="modelPill">model: —</div>
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ================= MODELS ================= -->
+    <section class="tab-panel active" id="tab-models">
+      <header class="panel-header">
+        <h1>Models</h1>
+        <p>Add any OpenAI-compatible provider (Groq, OpenAI, OpenRouter, Together, Ollama, custom) or Anthropic. Every model added here is compressed through Headroom and exposed to Continue.dev as its own entry in the model picker — just like Copilot/Augment show Haiku, Sonnet, etc.</p>
+      </header>
+
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:12px;" id="modelFormTitle">Add a model</h3>
+        <div class="grid3">
+          <div class="field"><label>Provider</label>
+            <select id="newProvider"></select>
+          </div>
+          <div class="field"><label>Display label</label><input type="text" id="newLabel" placeholder="e.g. Groq 70B"></div>
+          <div class="field"><label>Model id</label><input type="text" id="newModel" placeholder="e.g. openai/gpt-oss-20b"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Base URL (auto-filled, editable)</label><input type="text" id="newBaseUrl"></div>
+          <div class="field"><label>API key</label><input type="password" id="newApiKey" placeholder="sk-… / gsk_…"></div>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="addModelBtn">Add model</button>
+          <button class="btn" id="cancelEditBtn" hidden>Cancel edit</button>
+          <span class="small muted">Roles enabled by default: chat, edit, apply, autocomplete</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:12px;">Configured models</h3>
+        <div id="modelsList"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:12px;">Compression settings</h3>
+        <div class="field" style="max-width:360px;"><label>Compression aggressiveness</label>
+          <select id="compressionLevel">
+            <option value="low">Low — phrase rewrites only (safest)</option>
+            <option value="medium">Medium — + filler/dedup removal (recommended)</option>
+            <option value="high">High — + aggressive stopword drop</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="saveSettingsBtn">Save settings</button>
+      </div>
+    </section>
+
+    <!-- ================= CONTINUE.DEV ================= -->
+    <section class="tab-panel" id="tab-continue">
+      <header class="panel-header">
+        <h1>Continue.dev Setup</h1>
+        <p>Headroom exposes an OpenAI-compatible <code>/v1/chat/completions</code> endpoint. Every model you add in the Models tab shows up here and in Continue's model dropdown — every chat/edit/apply request is compressed before it leaves your machine, then forwarded to the real provider with your API key.</p>
+      </header>
+
+      <div class="card">
+        <ol class="small muted" style="padding-left:18px;line-height:1.9;">
+          <li>Start this app: <code>python app.py</code> (default <code>http://127.0.0.1:5000</code>) and add at least one model in the Models tab.</li>
+          <li>In VS Code, open the Continue.dev sidebar. Click the gear icon next to "Local Config" in the model dropdown — this opens your <b>global</b> <code>~/.continue/config.yaml</code> (it's auto-created the first time you use Continue, so it already exists).</li>
+          <li>Paste/merge the <code>models:</code> block below into that file. Putting it in the global config means it's available in every project you open — the Copilot-style experience you want — rather than just one workspace.</li>
+          <li><i>(Optional, project-only)</i> If you'd rather scope it to just this project, create <code>.continue/config.yaml</code> inside that project's folder instead — workspace config merges on top of the global one and only applies while that folder is open. No need to copy Headroom's own folder into your project; just that one small YAML file.</li>
+          <li>Save and reload Continue.dev (or restart VS Code). Each Headroom model now appears in the model picker as <code>headroom · &lt;label&gt;</code>. Pick whichever one you want from the dropdown, same as picking Haiku vs Sonnet in Copilot.</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <h3 style="font-size:14px;">Generated config.yaml</h3>
+          <button class="btn btn-sm" id="copyConfigBtn">Copy</button>
+        </div>
+        <pre class="codeblock" id="continueYaml">loading…</pre>
+      </div>
+    </section>
+
+    <!-- ================= USAGE DASHBOARD ================= -->
+    <section class="tab-panel" id="tab-usage">
+      <header class="panel-header">
+        <h1>Token Savings</h1>
+        <p>Original vs compressed token usage from real Continue.dev traffic, overall and broken down per model.</p>
+      </header>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="label">Avg prompt tokens — normal</div><div class="value" id="kpiNormal">—</div></div>
+        <div class="kpi"><div class="label">Avg prompt tokens — compressed</div><div class="value accent" id="kpiCompressed">—</div></div>
+        <div class="kpi"><div class="label">Avg reduction</div><div class="value accent" id="kpiReduction">—</div></div>
+        <div class="kpi"><div class="label">Total requests logged</div><div class="value" id="kpiCount">—</div></div>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <h3 style="font-size:14px;">Original vs Compressed — over time</h3>
+          <button class="btn btn-sm" id="refreshStats">Refresh</button>
+        </div>
+        <div class="chart-wrap"><canvas id="timelineChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3 style="font-size:14px;margin-bottom:12px;">Per-model breakdown</h3>
+        <table id="modelBreakdownTable">
+          <thead><tr><th>Model</th><th>Normal avg</th><th>Compressed avg</th><th>Reduction</th><th>Requests</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <h3 style="font-size:14px;">Request history</h3>
+          <button class="btn btn-sm btn-danger" id="clearHistory">Clear all</button>
+        </div>
+        <table id="historyTable">
+          <thead><tr><th>Time</th><th>Mode</th><th>Method</th><th>Model</th><th>Prompt tok</th><th>Total tok</th><th>Reduction</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+let STATE = { models: [], activeModelId: null, providers: {}, editingId: null };
+
+function toast(msg, kind){
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + (kind||''); t.style.display='block';
+  clearTimeout(t._timer); t._timer = setTimeout(()=> t.style.display='none', 3500);
+}
+
+async function api(path, opts){
+  opts = opts || {};
+  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{});
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(()=>({ok:false,error:'Bad response'}));
+  if(!data.ok){ toast(data.error||'Request failed','err'); throw new Error(data.error||'Request failed'); }
+  return data;
+}
+
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+// ---------------- nav ----------------
+$$('.nav-item').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    $$('.nav-item').forEach(b=>b.classList.remove('active'));
+    $$('.tab-panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $('#tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab === 'usage') loadStats();
+    if(btn.dataset.tab === 'continue') loadContinueConfig();
+  });
+});
+
+// ---------------- status / models ----------------
+async function refreshStatus(){
+  const s = await api('/api/status');
+  $('#connDot').classList.toggle('ok', s.model_count > 0);
+  $('#connLabel').textContent = s.model_count > 0 ? `${s.model_count} model(s) configured` : 'No models yet';
+  $('#modelPill').textContent = 'active: ' + (s.active_model_label || '—');
+  $('#compressionLevel').value = s.compression_level;
+  STATE.activeModelId = s.active_model_id;
+}
+
+async function refreshModels(){
+  const d = await api('/api/models');
+  STATE.models = d.models; STATE.activeModelId = d.active_model_id;
+  renderModelsList();
+}
+
+function renderModelsList(){
+  const wrap = $('#modelsList');
+  if(!STATE.models.length){ wrap.innerHTML = '<p class="muted small">No models yet — add one above.</p>'; return; }
+  wrap.innerHTML = STATE.models.map(m => `
+    <div class="model-card ${m.id===STATE.activeModelId?'active':''}">
+      <div class="model-meta">
+        <div class="name">${escapeHtml(m.label)} ${m.id===STATE.activeModelId?'<span class="pill accent">active</span>':''}</div>
+        <div class="sub">${escapeHtml(m.provider)} · ${escapeHtml(m.model)} · key: ${m.api_key_set ? 'set' : 'none'}</div>
+        <div class="sub">${m.roles.map(r=>`<span class="badge">${r}</span>`).join('')}</div>
+      </div>
+      <div class="row">
+        <button class="btn btn-sm" onclick="testModel('${m.id}')">Test</button>
+        <button class="btn btn-sm" onclick="editModel('${m.id}')">Edit</button>
+        <button class="btn btn-sm" onclick="activateModel('${m.id}')">Use</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteModel('${m.id}')">Delete</button>
+      </div>
+    </div>`).join('');
+}
+
+async function activateModel(id){ await api(`/api/models/${id}/activate`, {method:'POST'}); toast('Active model updated','ok'); await refreshStatus(); await refreshModels(); }
+async function deleteModel(id){
+  if(!confirm('Delete this model?')) return;
+  await api(`/api/models/${id}`, {method:'DELETE'});
+  toast('Model deleted','ok');
+  if(STATE.editingId === id) cancelEdit();
+  await refreshStatus(); await refreshModels();
+}
+async function testModel(id){
+  toast('Testing…');
+  try{ const r = await api(`/api/models/${id}/test`, {method:'POST', body: JSON.stringify({prompt:'Say hello in five words or fewer.'})}); toast('OK: '+r.answer.slice(0,80),'ok'); } catch(e){}
+}
+
+function editModel(id){
+  const m = STATE.models.find(x=>x.id===id);
+  if(!m) return;
+  STATE.editingId = id;
+  $('#newProvider').value = m.provider;
+  $('#newLabel').value = m.label;
+  $('#newModel').value = m.model;
+  $('#newBaseUrl').value = m.base_url;
+  $('#newApiKey').value = '';
+  $('#newApiKey').placeholder = m.api_key_set ? 'leave blank to keep current key' : 'sk-… / gsk_…';
+  $('#modelFormTitle').textContent = 'Edit model — ' + m.label;
+  $('#addModelBtn').textContent = 'Save changes';
+  $('#cancelEditBtn').hidden = false;
+  $('#modelFormTitle').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function cancelEdit(){
+  STATE.editingId = null;
+  $('#newLabel').value=''; $('#newModel').value=''; $('#newApiKey').value='';
+  $('#newApiKey').placeholder = 'sk-… / gsk_…';
+  $('#modelFormTitle').textContent = 'Add a model';
+  $('#addModelBtn').textContent = 'Add model';
+  $('#cancelEditBtn').hidden = true;
+}
+$('#cancelEditBtn').addEventListener('click', cancelEdit);
+
+// provider preset dropdown
+async function loadProviders(){
+  const d = await api('/api/providers');
+  STATE.providers = d.providers;
+  $('#newProvider').innerHTML = Object.entries(d.providers).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
+  $('#newBaseUrl').value = d.providers['groq'].base_url;
+}
+$('#newProvider').addEventListener('change', e=>{
+  if(STATE.editingId) return; // don't clobber an existing model's custom base_url while editing
+  const p = STATE.providers[e.target.value];
+  if(p) $('#newBaseUrl').value = p.base_url;
+});
+
+$('#addModelBtn').addEventListener('click', async ()=>{
+  const body = {
+    provider: $('#newProvider').value, label: $('#newLabel').value.trim(),
+    model: $('#newModel').value.trim(), base_url: $('#newBaseUrl').value.trim(),
+    api_key: $('#newApiKey').value.trim(),
+  };
+  if(!body.model){ toast('Model id is required','err'); return; }
+
+  if(STATE.editingId){
+    await api(`/api/models/${STATE.editingId}`, {method:'PUT', body: JSON.stringify(body)});
+    toast('Model updated','ok');
+    cancelEdit();
+  } else {
+    await api('/api/models', {method:'POST', body: JSON.stringify(body)});
+    toast('Model added','ok');
+    $('#newLabel').value=''; $('#newModel').value=''; $('#newApiKey').value='';
+  }
+  await refreshStatus(); await refreshModels(); await loadContinueConfig();
+});
+
+$('#saveSettingsBtn').addEventListener('click', async ()=>{
+  await api('/api/settings', {method:'POST', body: JSON.stringify({compression_level:$('#compressionLevel').value})});
+  toast('Settings saved','ok');
+});
+
+// ---------------- usage dashboard ----------------
+let timelineChart = null;
+async function loadStats(){
+  const d = await api('/api/stats');
+  const s = d.stats;
+  $('#kpiNormal').textContent = s.normal.avg_prompt_tokens || 0;
+  $('#kpiCompressed').textContent = s.compressed.avg_prompt_tokens || 0;
+  $('#kpiReduction').textContent = (s.reduction_pct ?? 0) + '%';
+  $('#kpiCount').textContent = s.normal.count + s.compressed.count;
+
+  const tbody = $('#modelBreakdownTable tbody');
+  tbody.innerHTML = s.model_breakdown.map(r=>`
+    <tr>
+      <td style="font-family:var(--sans);">${escapeHtml(r.model_label)}</td>
+      <td>${r.normal.avg_prompt_tokens}</td>
+      <td>${r.compressed.avg_prompt_tokens}</td>
+      <td>${r.reduction_pct!=null ? r.reduction_pct+'%' : '—'}</td>
+      <td>${r.normal.count + r.compressed.count}</td>
+    </tr>`).join('') || '<tr><td colspan="5" class="muted">No data yet — use a model from Continue.dev.</td></tr>';
+
+  const histBody = $('#historyTable tbody');
+  const hist = await api('/api/history');
+  histBody.innerHTML = hist.history.slice(0,40).map(h=>`
+    <tr>
+      <td>${new Date(h.timestamp).toLocaleString()}</td>
+      <td>${h.mode}</td>
+      <td>${h.method}</td>
+      <td>${escapeHtml(h.model_label||'—')}</td>
+      <td>${h.prompt_tokens}</td>
+      <td>${h.total_tokens}</td>
+      <td>${h.compression_stats ? h.compression_stats.reduction+'%' : '—'}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteHistory(${h.id})">✕</button></td>
+    </tr>`).join('') || '<tr><td colspan="8" class="muted">No history yet — use a model from Continue.dev.</td></tr>';
+
+  const timeline = s.timeline;
+  const labels = timeline.map(t=> new Date(t.timestamp).toLocaleTimeString());
+  const normalSeries = timeline.map(t=> t.method==='normal' ? t.prompt_tokens : null);
+  const compressedSeries = timeline.map(t=> t.method==='compressed' ? t.prompt_tokens : null);
+
+  if(timelineChart) timelineChart.destroy();
+  timelineChart = new Chart($('#timelineChart'), {
+    type:'line',
+    data:{labels, datasets:[
+      {label:'Normal prompt tokens', data:normalSeries, borderColor:'#ff6b6b', spanGaps:true, tension:.3},
+      {label:'Compressed prompt tokens', data:compressedSeries, borderColor:'#5ee6b0', spanGaps:true, tension:.3},
+    ]},
+    options:{responsive:true, maintainAspectRatio:false,
+      scales:{x:{ticks:{color:'#8b93a1',maxTicksLimit:8}, grid:{color:'#23282f'}}, y:{ticks:{color:'#8b93a1'}, grid:{color:'#23282f'}}},
+      plugins:{legend:{labels:{color:'#e7eaee'}}}}
+  });
+}
+async function deleteHistory(id){ await api('/api/history/'+id, {method:'DELETE'}); loadStats(); }
+$('#clearHistory').addEventListener('click', async ()=>{ if(!confirm('Clear all history?')) return; await api('/api/history',{method:'DELETE'}); loadStats(); });
+$('#refreshStats').addEventListener('click', loadStats);
+
+// ---------------- continue.dev ----------------
+async function loadContinueConfig(){
+  const d = await api('/api/continue-config');
+  $('#continueYaml').textContent = d.yaml;
+}
+$('#copyConfigBtn').addEventListener('click', ()=>{
+  navigator.clipboard.writeText($('#continueYaml').textContent);
+  toast('Copied to clipboard','ok');
+});
+
+// ---------------- init ----------------
+(async function init(){
+  await loadProviders();
+  await refreshStatus();
+  await refreshModels();
+  await loadContinueConfig();
+})();
+</script>
+</body>
+</html>

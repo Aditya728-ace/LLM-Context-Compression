@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Headroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============================ SIDEBAR ============================ -->
+  <nav class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">HR</div>
+      <div class="brand-text">
+        <div class="brand-name">Headroom</div>
+        <div class="brand-sub">compression console</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <button class="nav-item active" data-tab="general">
+        <span class="nav-dot">01</span> General Prompting
+      </button>
+      <button class="nav-item" data-tab="rag">
+        <span class="nav-dot">02</span> RAG
+      </button>
+      <button class="nav-item" data-tab="performance">
+        <span class="nav-dot">03</span> Performance
+      </button>
+      <button class="nav-item" data-tab="settings">
+        <span class="nav-dot">04</span> Settings
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="conn-status" id="connStatus">
+        <span class="conn-dot"></span>
+        <span id="connLabel">Checking key…</span>
+      </div>
+      <div class="model-pill" id="modelPill">model: —</div>
+    </div>
+  </nav>
+
+  <!-- ============================ MAIN ============================ -->
+  <main class="main">
+
+    <!-- ---------------- GENERAL TAB ---------------- -->
+    <section class="tab-panel active" id="tab-general">
+      <header class="panel-header">
+        <h1>General Prompting</h1>
+        <p>Runs the same prompt without and with Headroom compression, side by side.</p>
+      </header>
+
+      <div class="console">
+        <textarea id="generalPrompt" class="prompt-input" placeholder="Ask anything…" rows="5"></textarea>
+
+        <div class="console-actions">
+          <button class="btn btn-primary" id="generalSend">Run both →</button>
+        </div>
+      </div>
+
+      <div class="compare-results" id="generalCompare" hidden>
+        <div class="answer-columns">
+          <div class="answer-col">
+            <div class="answer-col-head">Without Headroom</div>
+            <div class="answer-text" id="generalAnswerNormal"></div>
+          </div>
+          <div class="answer-col accent">
+            <div class="answer-col-head">With Headroom</div>
+            <div class="answer-text" id="generalAnswerCompressed"></div>
+          </div>
+        </div>
+
+        <div class="compare-table-card">
+          <table class="compare-table">
+            <thead>
+              <tr><th></th><th>Without Headroom</th><th>With Headroom</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Input tokens</td><td id="generalInNormal">—</td><td id="generalInCompressed">—</td></tr>
+              <tr><td>Output tokens</td><td id="generalOutNormal">—</td><td id="generalOutCompressed">—</td></tr>
+              <tr><td>Judge score</td><td id="generalScoreNormal">—</td><td id="generalScoreCompressed">—</td></tr>
+            </tbody>
+          </table>
+
+          <div class="judge-summary">
+            <div class="judge-row">
+              <span>Token reduction</span>
+              <b id="generalReduction">—</b>
+            </div>
+            <p class="judge-verdict" id="generalVerdict"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------- RAG TAB ---------------- -->
+    <section class="tab-panel" id="tab-rag">
+      <header class="panel-header">
+        <h1>RAG</h1>
+        <p>Runs the same question without and with Headroom compression on the retrieved context.</p>
+      </header>
+
+      <div class="rag-layout">
+        <div class="console">
+          <div class="field-row">
+            <label for="ragSubject">File</label>
+            <select id="ragSubject">
+              <option value="">Select a file…</option>
+            </select>
+          </div>
+
+          <textarea id="ragPrompt" class="prompt-input" placeholder="Ask a question about the selected file…" rows="5"></textarea>
+
+          <div class="console-actions">
+            <button class="btn btn-primary" id="ragSend">Run both →</button>
+          </div>
+        </div>
+
+        <aside class="file-panel">
+          <div class="file-panel-head">
+            <h3>Files</h3>
+            <label class="btn btn-ghost upload-btn">
+              + Upload
+              <input type="file" id="fileInput" accept=".txt,.md" hidden>
+            </label>
+          </div>
+          <p class="file-hint">.txt / .md files only, for now.</p>
+          <ul class="file-list" id="fileList"></ul>
+        </aside>
+      </div>
+
+      <div class="compare-results" id="ragCompare" hidden>
+        <div class="answer-columns">
+          <div class="answer-col">
+            <div class="answer-col-head">Without Headroom</div>
+            <div class="answer-text" id="ragAnswerNormal"></div>
+          </div>
+          <div class="answer-col accent">
+            <div class="answer-col-head">With Headroom</div>
+            <div class="answer-text" id="ragAnswerCompressed"></div>
+          </div>
+        </div>
+
+        <div class="compare-table-card">
+          <table class="compare-table">
+            <thead>
+              <tr><th></th><th>Without Headroom</th><th>With Headroom</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Input tokens</td><td id="ragInNormal">—</td><td id="ragInCompressed">—</td></tr>
+              <tr><td>Output tokens</td><td id="ragOutNormal">—</td><td id="ragOutCompressed">—</td></tr>
+              <tr><td>Judge score</td><td id="ragScoreNormal">—</td><td id="ragScoreCompressed">—</td></tr>
+            </tbody>
+          </table>
+
+          <div class="judge-summary">
+            <div class="judge-row">
+              <span>Token reduction</span>
+              <b id="ragReduction">—</b>
+            </div>
+            <p class="judge-verdict" id="ragVerdict"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ---------------- PERFORMANCE TAB ---------------- -->
+    <section class="tab-panel" id="tab-performance">
+      <header class="panel-header">
+        <h1>Performance</h1>
+        <p>Token usage, normal vs. compressed, across every prompt you've sent.</p>
+      </header>
+
+      <div class="stat-cards" id="statCards">
+        <div class="stat-card">
+          <div class="stat-label">Normal · avg prompt tokens</div>
+          <div class="stat-value" id="statNormalAvg">—</div>
+          <div class="stat-sub" id="statNormalCount">0 runs</div>
+        </div>
+        <div class="stat-card accent">
+          <div class="stat-label">Compressed · avg prompt tokens</div>
+          <div class="stat-value" id="statCompressedAvg">—</div>
+          <div class="stat-sub" id="statCompressedCount">0 runs</div>
+        </div>
+        <div class="stat-card highlight">
+          <div class="stat-label">Average reduction</div>
+          <div class="stat-value" id="statReduction">—</div>
+          <div class="stat-sub">tokens saved per prompt</div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <canvas id="tokenChart" height="90"></canvas>
+      </div>
+
+      <div class="history-card">
+        <div class="history-head">
+          <h3>History</h3>
+          <button class="btn btn-ghost danger" id="clearHistory">Clear all</button>
+        </div>
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Mode</th>
+              <th>Method</th>
+              <th>File</th>
+              <th>Prompt</th>
+              <th>Tokens</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+        <p class="empty-hint" id="historyEmpty" hidden>No prompts yet — run something from General or RAG.</p>
+      </div>
+    </section>
+
+    <!-- ---------------- SETTINGS TAB ---------------- -->
+    <section class="tab-panel" id="tab-settings">
+      <header class="panel-header">
+        <h1>Settings</h1>
+        <p>Your Groq API key, model, and a quick sandbox to test generations.</p>
+      </header>
+
+      <div class="settings-grid">
+        <div class="console">
+          <h3 class="console-title">Connection</h3>
+
+          <div class="field-row">
+            <label for="apiKeyInput">Groq API key</label>
+            <input type="password" id="apiKeyInput" placeholder="gsk_…">
+          </div>
+
+          <div class="field-row">
+            <label for="modelInput">Model</label>
+            <input type="text" id="modelInput" placeholder="openai/gpt-oss-20b">
+          </div>
+
+          <div class="field-row">
+            <label for="topKInput">RAG top-k chunks</label>
+            <input type="number" id="topKInput" min="1" max="20" placeholder="5">
+          </div>
+
+          <div class="console-actions">
+            <button class="btn btn-primary" id="saveSettings">Save settings</button>
+          </div>
+          <p class="save-hint" id="saveHint"></p>
+        </div>
+
+        <div class="console">
+          <h3 class="console-title">Test API</h3>
+          <textarea id="testPrompt" class="prompt-input" placeholder="Reply with API WORKING" rows="4"></textarea>
+          <div class="console-actions">
+            <button class="btn btn-primary" id="testSend">Send test prompt →</button>
+          </div>
+          <div class="result-box" id="testResult" hidden></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

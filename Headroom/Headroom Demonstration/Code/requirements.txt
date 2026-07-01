@@ -1,0 +1,8 @@
+flask>=3.0
+truststore>=0.9
+groq>=0.9
+sentence-transformers>=2.7
+faiss-cpu>=1.8
+numpy>=1.26
+pandas>=2.2
+tiktoken>=0.7
